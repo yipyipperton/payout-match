@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {csv,units,decimals,payouts,importedTransfers,reconcile,exportRows} from "../site/core.mjs";
+const a="0x"+"1".repeat(40), b="0x"+"2".repeat(40), c="0x"+"3".repeat(40), hash="0x"+"a".repeat(64);
+const p=(reference="ACME")=>({reference,recipient:a,amount:125500000n});
+const t=(index=0)=>({hash,index,sender:b,recipient:a,amount:125500000n});
+test("quoted comma, newline, escaped quotes, CRLF and BOM",()=>assert.deepEqual(csv('\uFEFFref,a\r\n"Hi, ""a""\nb",z\r\n'),[["ref","a"],['Hi, "a"\nb',"z"]]));
+test("reject malformed and wrong-column CSV",()=>{assert.throws(()=>csv('"unclosed'));assert.throws(()=>payouts("reference,recipient,amount\nabc,def"));});
+test("use exact six-decimal arithmetic",()=>{assert.equal(units("125.500001"),125500001n);assert.equal(decimals(125500001n),"125.500001");assert.throws(()=>units("1e3"));assert.throws(()=>units("0"));assert.throws(()=>units("0.0000001"));});
+test("one payout with one transfer matches",()=>assert.equal(reconcile([p()],[t()])[0].transfer.hash,hash));
+test("two expected rows cannot both claim one transfer",()=>assert.deepEqual(reconcile([p("A"),p("B")],[t()]).map(x=>x.status),["review","review"]));
+test("multiple legitimate logs in one transaction are distinct",()=>assert.equal(reconcile([p()],[t(0),t(1)])[0].status,"review"));
+test("identical logs are deduplicated, conflicting duplicates error",()=>{assert.equal(reconcile([p()],[t(),t()])[0].status,"matched");assert.throws(()=>reconcile([p()],[t(),{...t(),amount:5n}]));});
+test("missing amount or wrong recipient is not found",()=>assert.equal(reconcile([p()],[{...t(),recipient:b},{...t(1),amount:1n}])[0].status,"not_found"));
+test("normalize address case and filter imports to the chosen sender",()=>assert.equal(importedTransfers("tx_hash,log_index,sender,recipient,amount\n"+[hash,0,c,a,"125.50"].join(",")+"\n"+[hash,1,b,a,"125.50"].join(","),b)[0].index,1));
+test("formula-like references export as inert spreadsheet text",()=>assert(exportRows(reconcile([p("=1+1"),p("-10"),p("@SUM(1)")],[t()])).includes('"\'=1+1"')));

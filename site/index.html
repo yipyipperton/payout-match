@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f8f1"><meta name="description" content="Reconcile expected USDC payouts against Base transfers. Review exceptions and export a report without connecting a wallet.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://base-rpc.publicnode.com; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Payout Match · USDC reconciliation on Base</title>
+<link rel="icon" type="image/svg+xml" href="./mark.svg"><link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to workspace</a>
+<header class="bar wrap">
+  <a class="brand" href="./"><img src="./mark.svg" alt="" width="36" height="36">Payout<span>Match</span></a>
+  <div class="network"><i></i> BASE MAINNET <span> / </span> USDC</div>
+</header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+  <div class="hero-copy"><p class="eyebrow"><span>01</span> / PAYOUT RECONCILIATION</p><h1 id="title">Match the payouts.<br><em>Review the exceptions.</em></h1>
+  <p class="sub">Compare your payout spreadsheet with native USDC transfers on Base. Get an evidence-backed report without connecting a wallet.</p>
+  <div class="hero-actions"><a class="button dark" href="#workspace">Start a reconciliation <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d='M4 4l8 8m0-6v6H6'/></svg></a><button class="button outline" id="demo-top" type="button">Explore sample <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d='M4 12l8-8M6 4h6v6'/></svg></button></div></div>
+  <div class="visual" aria-hidden="true">
+    <div class="visual-head"><span>RECONCILIATION SNAPSHOT</span><span class="visual-badge"><i></i> EXAMPLE</span></div>
+    <div class="visual-value">09<span> Payouts</span></div>
+    <div class="segments"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="visual-legend"><span><i></i>Matched <b>5</b></span><span><i></i>Review <b>3</b></span><span><i></i>Not found <b>1</b></span></div>
+    <div class="visual-foot"><span>EXPECTED PAYOUTS</span><span>TO</span><span>TRANSFER EVIDENCE</span></div>
+  </div>
+</section>
+<section id="workspace" class="workspace" aria-labelledby="work-title">
+  <div class="section-head"><div><p class="eyebrow"><span>02</span> / WORKSPACE</p><h2 id="work-title">Run a reconciliation</h2></div><button type="button" class="button outline" id="demo">Load sample run <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d='M4 12l8-8M6 4h6v6'/></svg></button></div>
+  <form id="match-form">
+    <div class="inputs">
+      <section class="panel" aria-labelledby="expected-title"><div class="step">01</div><h3 id="expected-title">Expected payouts</h3><p>Upload the spreadsheet that says who should have received what.</p>
+        <div class="attachment"><label for="planned">Select payout CSV</label><input id="planned" type="file" accept=".csv,text/csv" required aria-describedby="plan-help"></div>
+        <p id="plan-help" class="help">Columns: <code>reference, recipient, amount</code>. Up to 500 payouts.</p>
+        <label class="label" for="wallet">Sender wallet</label><input id="wallet" name="wallet" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="42" aria-describedby="wallet-help"><p id="wallet-help" class="help">The public address that sent the payments.</p>
+        <a class="quiet-link" href="./payout-template.csv" download>Download payout template</a>
+      </section>
+      <section class="panel" aria-labelledby="evidence-title"><div class="step">02</div><h3 id="evidence-title">Transfer evidence</h3><p>Scan a finalized Base window or compare against your own transfer export.</p>
+        <fieldset class="modes"><legend class="sr-only">Evidence source</legend><label><input type="radio" name="mode" value="live" checked><span>Scan Base</span></label><label><input type="radio" name="mode" value="csv"><span>Import CSV</span></label></fieldset>
+        <div id="live-fields"><div class="dates"><label class="label">From (UTC)<input type="date" id="from" required></label><label class="label">Through (UTC)<input type="date" id="through" required></label></div><p class="help">Up to 3 completed UTC days, within the past 7 days. Only the wallet and block queries go to the public Base provider.</p></div>
+        <div id="csv-fields" hidden><div class="attachment"><label for="transfers">Select transfer CSV</label><input id="transfers" type="file" accept=".csv,text/csv" aria-describedby="transfer-help"></div><p id="transfer-help" class="help">Use native Base USDC only and filter your export to the intended dates. Imported evidence is not verified on-chain.</p><a class="quiet-link" href="./transfer-template.csv" download>Download transfer template</a></div>
+      </section>
+    </div>
+    <div class="form-foot"><p>Your CSVs stay in this browser. No wallet connection.</p><div class="run-actions"><button type="button" id="cancel" class="button outline" hidden>Cancel</button><button type="submit" id="run" class="button dark">Run reconciliation <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d='M3 8h10m-4-4 4 4-4 4'/></svg></button></div></div>
+    <p id="progress" role="status" hidden></p><p id="error" role="alert" hidden></p>
+  </form>
+</section>
+<section id="report" class="report" tabindex="-1" aria-labelledby="report-title" hidden>
+  <div class="section-head"><div><p class="eyebrow"><span>03</span> / RESULTS</p><h2 id="report-title">Payout report</h2><p id="source-label" class="help"></p></div><button type="button" class="button dark" id="export">Download CSV <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d='M8 3v10m-4-4 4 4 4-4'/></svg></button></div>
+  <div id="stats" class="stats"></div>
+  <div class="report-note"><b>Review before taking action.</b> A match is based on address and amount, not an invoice ID. “Not found” means no match in the selected evidence, not that you should pay again.</div>
+  <div id="filters" class="filters" aria-label="Filter report"></div>
+  <p id="shown" class="sr-only" role="status"></p>
+  <div class="table-wrap"><table aria-label="Payout results"><thead><tr><th scope="col">Reference</th><th scope="col">Recipient</th><th scope="col">USDC</th><th scope="col">Result</th><th scope="col">Evidence</th></tr></thead><tbody id="records"></tbody></table></div>
+</section>
+</main>
+<footer class="wrap footer"><span><b>Payout Match</b> · Read-only by design</span><span>Base mainnet / native USDC</span></footer>
+<noscript><p class="wrap">JavaScript is needed to reconcile your files locally.</p></noscript>
+</body></html>
